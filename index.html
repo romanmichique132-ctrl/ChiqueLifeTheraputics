@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chique Life Therapeutics — Account Verification &amp; Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue-900:#0A1A24; --blue-800:#0E3A47; --blue-600:#1B6E7E; --blue-400:#2E9AAE;
+  --gold:#E8A33D; --gold-soft:#F3C77A; --gold-deep:#C77E1E;
+  --mist:#E8F0F1; --paper:#FCFDFD; --line:#CDDDE0; --ink:#13313B; --ink-soft:#4A6068;
+  --err:#C0392B; --ok:#2E7D5B;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --sb-w:300px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--sans);color:var(--ink);background:var(--mist);line-height:1.55;-webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:4px}
+
+/* ---------------- background site content (blurred until authed) ---------------- */
+.site{min-height:100vh;transition:filter .4s ease,margin-left .35s ease}
+body:not(.authed) .site{filter:blur(8px);pointer-events:none;user-select:none}
+body.authed .site{margin-left:var(--sb-w)}
+@media (max-width:760px){body.authed .site{margin-left:0}}
+.site-hero{background:linear-gradient(165deg,var(--blue-900),var(--blue-600));color:#EAF4F5;padding:80px 24px;text-align:center}
+.site-hero h1{margin:0 0 10px;font-size:clamp(1.6rem,4vw,2.6rem)}
+.site-hero p{margin:0;color:#C8E1E4}
+.site-body{max-width:900px;margin:0 auto;padding:48px 24px;color:var(--ink-soft)}
+.site-body h2{color:var(--blue-900)}
+
+/* ---------------- overlay ---------------- */
+.overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(10,26,36,.72);backdrop-filter:blur(4px);overflow:auto}
+body.authed .overlay{display:none}
+.card{background:var(--paper);width:100%;max-width:430px;border-radius:18px;box-shadow:0 30px 80px rgba(10,26,36,.45);
+  padding:30px 28px 26px;animation:rise .4s cubic-bezier(.2,.7,.3,1)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.brandrow{display:flex;align-items:center;gap:11px;margin-bottom:6px}
+.brandrow svg{width:38px;height:38px}
+.brandrow .nm{font-weight:700;font-size:1.05rem;color:var(--blue-900);line-height:1.1}
+.brandrow .sb{font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.lead{font-size:.9rem;color:var(--ink-soft);margin:4px 0 18px}
+.ruo{font-family:var(--mono);font-size:.62rem;letter-spacing:.05em;color:var(--gold-deep);background:#FBF3E4;border:1px solid var(--gold-soft);
+  border-radius:8px;padding:8px 10px;margin-bottom:18px;text-align:center}
+
+/* tabs */
+.tabs{display:flex;background:var(--mist);border-radius:11px;padding:4px;margin-bottom:18px}
+.tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:8px;font-family:var(--sans);font-weight:600;
+  font-size:.88rem;color:var(--ink-soft);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--blue-700,var(--blue-600));box-shadow:0 1px 3px rgba(0,0,0,.1)}
+
+/* method switch */
+.method{display:flex;gap:8px;margin-bottom:14px}
+.method button{flex:1;border:1.5px solid var(--line);background:var(--paper);border-radius:8px;padding:8px;font-size:.82rem;
+  font-family:var(--sans);font-weight:500;color:var(--ink-soft);cursor:pointer}
+.method button[aria-pressed=true]{border-color:var(--blue-600);background:var(--mist);color:var(--blue-800)}
+
+.field{margin-bottom:12px}
+.field label{display:block;font-size:.78rem;font-weight:600;margin-bottom:5px;color:var(--ink)}
+.field input{width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:10px;font-family:var(--sans);font-size:.95rem;background:var(--paper)}
+.field input:focus{border-color:var(--blue-600);outline:none;box-shadow:0 0 0 3px rgba(27,110,126,.15)}
+.hidden{display:none!important}
+
+.consent{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;color:var(--ink-soft);margin:4px 0 14px}
+.consent input{margin-top:3px;flex:0 0 auto;width:16px;height:16px;accent-color:var(--blue-600)}
+
+.btn{width:100%;border:0;border-radius:10px;padding:13px;font-family:var(--sans);font-weight:600;font-size:.95rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:9px;position:relative}
+.btn[disabled]{opacity:.65;cursor:not-allowed}
+.btn-primary{background:var(--blue-600);color:#fff}
+.btn-primary:hover:not([disabled]){background:var(--blue-800)}
+.btn-gold{background:var(--gold);color:var(--blue-900)}
+.btn-gold:hover:not([disabled]){background:var(--gold-deep);color:#fff}
+.btn-google{background:#fff;color:#3c4043;border:1.5px solid var(--line);margin-top:4px}
+.btn-google:hover:not([disabled]){background:#f7f9f9}
+.btn-google svg{width:18px;height:18px}
+.spinner{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+.btn-google .spinner{border:2.5px solid rgba(60,64,67,.3);border-top-color:#3c4043}
+.btn.loading .spinner{display:inline-block}
+.btn.loading .label{opacity:.85}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.divider{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--ink-soft);font-size:.74rem}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.msg{font-size:.82rem;border-radius:9px;padding:0;margin:0;max-height:0;overflow:hidden;transition:.2s}
+.msg.show{padding:10px 12px;margin-bottom:14px;max-height:200px}
+.msg.error{background:#FBEAE8;color:var(--err);border:1px solid #E8B5AF}
+.msg.ok{background:#E6F2EC;color:var(--ok);border:1px solid #AEDBC5}
+
+#recaptcha{display:flex;justify-content:center;margin:2px 0 10px}
+
+/* ---------------- sidebar ---------------- */
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sb-w);background:var(--blue-900);color:#D5E7E9;z-index:900;
+  transform:translateX(-100%);transition:transform .35s cubic-bezier(.2,.7,.3,1);display:flex;flex-direction:column;padding:26px 22px}
+body.authed .sidebar{transform:none}
+.sidebar .sb-brand{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.sidebar .sb-brand svg{width:34px;height:34px}
+.sidebar .sb-brand .nm{color:#fff;font-weight:700;font-size:.98rem;line-height:1.1}
+.sidebar .sb-brand .sb{font-family:var(--mono);font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;color:#7CA0A5}
+.welcome{font-size:1.25rem;color:#fff;font-weight:600;margin-bottom:4px}
+.role{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-soft);margin-bottom:24px}
+.acct{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:16px;font-size:.82rem}
+.acct .row{padding:8px 0;border-bottom:1px dotted rgba(255,255,255,.15)}
+.acct .row:last-child{border:0}
+.acct .k{color:#7CA0A5;font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+.acct .v{font-family:var(--mono);color:#EAF4F5;word-break:break-all}
+.sb-spacer{flex:1}
+.signout{width:100%;border:1.5px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:10px;padding:12px;
+  font-family:var(--sans);font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.signout:hover{background:rgba(255,255,255,.08);border-color:var(--gold)}
+.sb-foot{font-size:.66rem;color:#5E8388;margin-top:16px;line-height:1.5}
+@media (max-width:760px){.sidebar{width:84vw;max-width:320px}}
+
+/* small spinner for google text default hidden handled above */
+.mark-defs{position:absolute;width:0;height:0}
+</style>
+</head>
+<body>
+
+<!-- shared logo defs -->
+<svg class="mark-defs" aria-hidden="true"><defs>
+  <linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F3C77A"/><stop offset="1" stop-color="#E8A33D"/></linearGradient>
+  <linearGradient id="wg" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#2E9AAE"/><stop offset="1" stop-color="#0E3A47"/></linearGradient>
+</defs></svg>
+
+<!-- ===== OVERLAY (declared first in DOM, visible by default; hidden only once body.authed) ===== -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="ovTitle" aria-describedby="ovLead">
+  <div class="card">
+    <div class="brandrow">
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="16" r="9" fill="url(#sg)"/><path d="M24 28c-7 0-12 5-12 11h24c0-6-5-11-12-11z" fill="url(#wg)"/></svg>
+      <div><div class="nm" id="ovTitle">Chique Life Therapeutics</div><div class="sb">Institutional Verification</div></div>
+    </div>
+    <p class="lead" id="ovLead">Access is restricted to verified institutional accounts. Sign in or create an account to continue.</p>
+    <div class="ruo">FOR RESEARCH USE ONLY · NOT FOR HUMAN OR VETERINARY USE</div>
+
+    <div class="tabs" role="tablist" aria-label="Login or sign up">
+      <button id="tabLogin"  role="tab" aria-selected="true">Log in</button>
+      <button id="tabSignup" role="tab" aria-selected="false">Create account</button>
+    </div>
+
+    <div class="method" role="group" aria-label="Choose method">
+      <button id="mEmail" aria-pressed="true">Email</button>
+      <button id="mPhone" aria-pressed="false">Phone</button>
+    </div>
+
+    <div class="msg" id="msg" role="alert" aria-live="assertive"></div>
+
+    <!-- name (signup only) -->
+    <div class="field hidden" id="fName">
+      <label for="name">Full name</label>
+      <input id="name" type="text" autocomplete="name" placeholder="Jane Researcher">
+    </div>
+
+    <!-- EMAIL method -->
+    <div id="emailBlock">
+      <div class="field"><label for="email">Email address</label>
+        <input id="email" type="email" autocomplete="email" placeholder="you@institution.org"></div>
+      <div class="field"><label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div>
+    </div>
+
+    <!-- PHONE method -->
+    <div id="phoneBlock" class="hidden">
+      <div class="field"><label for="phone">Phone number (with country code)</label>
+        <input id="phone" type="tel" autocomplete="tel" placeholder="+1 305 555 0100"></div>
+      <div id="recaptcha"></div>
+      <div class="field hidden" id="fCode"><label for="code">Verification code</label>
+        <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code"></div>
+    </div>
+
+    <!-- consent (signup only) -->
+    <label class="consent hidden" id="consentWrap">
+      <input type="checkbox" id="consent">
+      <span>I am an authorized institutional buyer, I accept the Research-Use-Only terms, and I consent to my account details being stored for account administration.</span>
+    </label>
+
+    <button class="btn btn-primary" id="primaryBtn"><span class="spinner"></span><span class="label">Log in</span></button>
+
+    <div class="divider">or</div>
+    <button class="btn btn-google" id="googleBtn">
+      <span class="spinner"></span>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.3l7.8 6c1.9-5.6 7.1-9.8 13.7-9.8z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 6.1-10 6.1-17.5z"/><path fill="#FBBC05" d="M10.3 28.3c-.5-1.4-.8-2.9-.8-4.3s.3-3 .8-4.3l-7.8-6C.9 16.9 0 20.3 0 24s.9 7.1 2.5 10.3l7.8-6z"/><path fill="#34A853" d="M24 48c6.2 0 11.5-2 15.3-5.5l-7.5-5.8c-2 1.4-4.7 2.3-7.8 2.3-6.6 0-11.8-4.2-13.7-9.8l-7.8 6C6.4 42.6 14.6 48 24 48z"/></svg>
+      <span class="label">Sign in with Google</span>
+    </button>
+  </div>
+</div>
+
+<!-- ===== SIDEBAR (shown only when body.authed) ===== -->
+<aside class="sidebar" id="sidebar" aria-label="Account">
+  <div class="sb-brand">
+    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="16" r="9" fill="url(#sg)"/><path d="M24 28c-7 0-12 5-12 11h24c0-6-5-11-12-11z" fill="url(#wg)"/></svg>
+    <div><div class="nm">Chique Life Therapeutics</div><div class="sb">Verified Portal</div></div>
+  </div>
+  <div class="welcome" id="sbWelcome">Welcome</div>
+  <div class="role">Verified institutional account</div>
+  <div class="acct">
+    <div class="row"><div class="k">Name</div><div class="v" id="sbName">—</div></div>
+    <div class="row"><div class="k">Email</div><div class="v" id="sbEmail">—</div></div>
+    <div class="row"><div class="k">Phone</div><div class="v" id="sbPhone">—</div></div>
+    <div class="row"><div class="k">User ID</div><div class="v" id="sbUid">—</div></div>
+  </div>
+  <div class="sb-spacer"></div>
+  <button class="signout" id="signoutBtn">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M16 13v-2H7V8l-5 4 5 4v-3h9zM20 3h-9v2h9v14h-9v2h9a2 2 0 002-2V5a2 2 0 00-2-2z"/></svg>
+    Sign out
+  </button>
+  <div class="sb-foot">Research use only. Not for human or veterinary use. Not approved by any regulator for therapeutic use.</div>
+</aside>
+
+<!-- ===== BACKGROUND SITE (blurred until verified) ===== -->
+<div class="site" aria-hidden="false">
+  <div class="site-hero">
+    <h1>Research Reagents &amp; Reference Standards</h1>
+    <p>Documented materials for the research bench — verified institutional access.</p>
+  </div>
+  <div class="site-body">
+    <h2>Your catalog appears here</h2>
+    <p>Replace this block with your reagent catalog and documentation sections. While a visitor is unverified, this area is blurred and non-interactive; once verification succeeds, it becomes accessible and the account sidebar appears.</p>
+  </div>
+</div>
+
+<!-- ============================ FIREBASE + APP LOGIC ============================ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signOut, updateProfile, GoogleAuthProvider, signInWithPopup,
+  RecaptchaVerifier, signInWithPhoneNumber
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+/* ---- 1. CONFIG — replace these placeholder values with your real Firebase config ---- */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+const ADMIN_EMAIL = "chiquelifetheraputics@gmail.com";
+
+/* ---- element refs ---- */
+const $ = (id) => document.getElementById(id);
+const overlay=$("overlay"), msg=$("msg");
+let mode = "login";    // "login" | "signup"
+let method = "email";  // "email" | "phone"
+let confirmationResult = null; // for phone OTP
+
+/* ---- UI helpers ---- */
+function showMsg(text, kind="error"){ msg.textContent=text; msg.className="msg show "+kind; }
+function clearMsg(){ msg.textContent=""; msg.className="msg"; }
+function setLoading(btn, on){ btn.classList.toggle("loading", on); btn.disabled=on; }
+function syncUI(){
+  $("tabLogin").setAttribute("aria-selected", mode==="login");
+  $("tabSignup").setAttribute("aria-selected", mode==="signup");
+  $("mEmail").setAttribute("aria-pressed", method==="email");
+  $("mPhone").setAttribute("aria-pressed", method==="phone");
+  $("emailBlock").classList.toggle("hidden", method!=="email");
+  $("phoneBlock").classList.toggle("hidden", method!=="phone");
+  $("fName").classList.toggle("hidden", mode!=="signup");
+  $("consentWrap").classList.toggle("hidden", mode!=="signup");
+  const label = (method==="phone")
+    ? (confirmationResult ? "Verify code" : "Send code")
+    : (mode==="login" ? "Log in" : "Create account");
+  $("primaryBtn").querySelector(".label").textContent = label;
+  clearMsg();
+}
+
+/* ---- friendly Firebase error messages ---- */
+function friendly(err){
+  const c = (err && err.code) || "";
+  const map = {
+    "auth/invalid-email":"That email address doesn't look valid.",
+    "auth/missing-password":"Please enter a password.",
+    "auth/weak-password":"Password must be at least 6 characters.",
+    "auth/email-already-in-use":"An account with this email already exists. Try logging in.",
+    "auth/user-not-found":"No account found with those details.",
+    "auth/wrong-password":"Incorrect email or password.",
+    "auth/invalid-credential":"Incorrect email or password.",
+    "auth/too-many-requests":"Too many attempts. Please wait a moment and try again.",
+    "auth/popup-closed-by-user":"Google sign-in was cancelled.",
+    "auth/popup-blocked":"Your browser blocked the Google pop-up. Allow pop-ups and retry.",
+    "auth/invalid-phone-number":"Enter a valid phone number including country code (e.g. +1...).",
+    "auth/invalid-verification-code":"That code is incorrect. Check it and try again.",
+    "auth/code-expired":"That code expired. Request a new one."
+  };
+  return map[c] || (err && err.message) || "Something went wrong. Please try again.";
+}
+
+/* ---- save profile to Firestore; returns true if this was a brand-new profile ---- */
+async function ensureProfile(user, extra={}){
+  const ref = doc(db, "users", user.uid);
+  const snap = await getDoc(ref);
+  const isNew = !snap.exists();
+  await setDoc(ref, {
+    uid: user.uid,
+    name: extra.name || user.displayName || null,
+    email: user.email || null,
+    phone: user.phoneNumber || extra.phone || null,
+    provider: extra.provider || (user.providerData[0] && user.providerData[0].providerId) || "password",
+    ...(isNew ? { createdAt: serverTimestamp() } : { lastLogin: serverTimestamp() })
+  }, { merge: true });
+  return isNew;
+}
+
+/* ---- signup notification ----
+   The browser must NOT hold a mail-sending credential, so the real email is sent
+   server-side by the Cloud Function in functions/index.js (Auth onCreate trigger).
+   Here we run the structured client-side SIMULATION you requested. ---- */
+function notifyAdminOfSignup(user){
+  const payload = {
+    to: ADMIN_EMAIL,
+    subject: "New portal registration",
+    email: user.email || "(phone-only account)",
+    phone: user.phoneNumber || null,
+    uid: user.uid,
+    timestamp: new Date().toISOString()
+  };
+  // PRODUCTION: handled automatically by functions/index.js — no secrets in the browser.
+  console.log("[signup-notification] simulated send to admin →", payload);
+}
+
+/* ---- tab + method switching ---- */
+$("tabLogin").onclick  = ()=>{ mode="login";  confirmationResult=null; $("fCode").classList.add("hidden"); syncUI(); };
+$("tabSignup").onclick = ()=>{ mode="signup"; confirmationResult=null; $("fCode").classList.add("hidden"); syncUI(); };
+$("mEmail").onclick    = ()=>{ method="email"; confirmationResult=null; $("fCode").classList.add("hidden"); syncUI(); };
+$("mPhone").onclick    = ()=>{ method="phone"; syncUI(); };
+
+/* ---- email/password + phone primary button ---- */
+$("primaryBtn").onclick = async () => {
+  clearMsg();
+  const btn = $("primaryBtn");
+  try {
+    if (method === "email") {
+      const email = $("email").value.trim();
+      const password = $("password").value;
+      const name = $("name").value.trim();
+      if (mode === "signup") {
+        if (!name) return showMsg("Please enter your full name.");
+        if (!$("consent").checked) return showMsg("Please confirm the institutional and Research-Use-Only terms.");
+        setLoading(btn, true);
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        if (name) await updateProfile(cred.user, { displayName: name });
+        await ensureProfile(cred.user, { name, provider: "password" });
+        notifyAdminOfSignup(cred.user);
+      } else {
+        setLoading(btn, true);
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+    } else { /* phone */
+      if (!confirmationResult) {
+        const phone = $("phone").value.trim();
+        if (mode === "signup") {
+          if (!$("name").value.trim()) return showMsg("Please enter your full name.");
+          if (!$("consent").checked) return showMsg("Please confirm the institutional and Research-Use-Only terms.");
+        }
+        setLoading(btn, true);
+        confirmationResult = await signInWithPhoneNumber(auth, phone, window.recaptchaVerifier);
+        $("fCode").classList.remove("hidden");
+        showMsg("Verification code sent to your phone.", "ok");
+        syncUI();
+      } else {
+        setLoading(btn, true);
+        const cred = await confirmationResult.confirm($("code").value.trim());
+        const isNew = await ensureProfile(cred.user, { name: $("name").value.trim(), provider: "phone" });
+        if (isNew) notifyAdminOfSignup(cred.user);
+      }
+    }
+  } catch (err) {
+    showMsg(friendly(err));
+  } finally {
+    setLoading(btn, false);
+  }
+};
+
+/* ---- Google sign-in ---- */
+$("googleBtn").onclick = async () => {
+  clearMsg();
+  const btn = $("googleBtn");
+  try {
+    setLoading(btn, true);
+    const provider = new GoogleAuthProvider();
+    const cred = await signInWithPopup(auth, provider);
+    const isNew = await ensureProfile(cred.user, { provider: "google.com" });
+    if (isNew) notifyAdminOfSignup(cred.user);
+  } catch (err) {
+    showMsg(friendly(err));
+  } finally {
+    setLoading(btn, false);
+  }
+};
+
+/* ---- sign out (forces overlay back) ---- */
+$("signoutBtn").onclick = async () => { try { await signOut(auth); } catch(e){ console.error(e); } };
+
+/* ---- auth state drives the whole UI ---- */
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    document.body.classList.add("authed");
+    $("sbWelcome").textContent = "Welcome, " + (user.displayName || (user.email ? user.email.split("@")[0] : "researcher"));
+    $("sbName").textContent  = user.displayName || "—";
+    $("sbEmail").textContent = user.email || "—";
+    $("sbPhone").textContent = user.phoneNumber || "—";
+    $("sbUid").textContent   = user.uid;
+  } else {
+    document.body.classList.remove("authed");
+    confirmationResult = null;
+    $("fCode").classList.add("hidden");
+    // reset sensitive fields
+    ["password","code"].forEach(id => { if($(id)) $(id).value = ""; });
+    syncUI();
+  }
+});
+
+/* ---- invisible reCAPTCHA for phone auth (required by Firebase) ---- */
+window.recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha", { size: "invisible" });
+
+syncUI();
+</script>
+</body>
+</html>
